@@ -54,8 +54,9 @@
           <input type="checkbox" id="reading" aria-label="Scroll mode" />
         </div>
         <p class="hint">
-          Nod slightly to scroll down. Return to center to stop. Say “pointer
-          mode” or use an enabled long blink to exit.
+          Your pointer stays active. Nod slightly to scroll down. Return to
+          center to stop. Say “pointer mode” or use an enabled long blink to
+          exit.
         </p>
         <label
           ><span>Scroll speed <output id="speedValue"></output></span
@@ -155,7 +156,7 @@
           <span class="icon">✧</span>
           <div>
             <h3>Hand gestures <em>EXPERIMENTAL</em></h3>
-            <p>Point with your index finger.</p>
+            <p>Pinch to click or scroll.</p>
           </div>
           <input
             id="hands"
@@ -163,11 +164,18 @@
             aria-label="Hand gestures enabled"
           />
         </div>
+        <label
+          ><span
+            >Finger pointer<small
+              >Leave off to steer with your head and eyes while using
+              gestures.</small
+            ></span
+          ><input type="checkbox" id="fingerPointer"
+        /></label>
         <p class="hint">
-          Point with your index fingertip. Bring your thumb and index together
-          to click once. To scroll, touch thumb to middle finger with your index
-          extended. Move the joined fingertips up, down or sideways and hold.
-          Release to stop.
+          Bring your thumb and index together to click once. To scroll, touch
+          thumb to middle finger with your index extended. Move the joined
+          fingertips up, down or sideways and hold. Release to stop.
         </p>
       </section>
       <footer>

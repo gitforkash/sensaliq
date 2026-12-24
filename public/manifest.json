@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SensalIQ \u2014 hands-free browser",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "description": "Head and eye pointer, deliberate blink, voice commands and experimental hand gestures.",
   "permissions": [
     "activeTab",

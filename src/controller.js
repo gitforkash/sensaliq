@@ -251,7 +251,14 @@ async function loadHand() {
     loadingHand = false;
   }
 }
+$("fingerPointer").onchange = () => {
+  if ($("fingerPointer").checked) {
+    $("hands").checked = true;
+    if (running) loadHand();
+  }
+};
 $("hands").onchange = () => {
+  if (!$("hands").checked) $("fingerPointer").checked = false;
   if (running) loadHand();
 };
 $("start").onclick = () => startCamera(false);
@@ -382,7 +389,8 @@ function frame(now, mediaTime) {
       const previous = position;
       const speed = Number($("speed").value);
       const reading = $("reading").checked;
-      let motion = null;
+      let motion = null,
+        fingerScroll = false;
       let visible = false,
         handPoint = false,
         gesture = null;
@@ -420,33 +428,38 @@ function frame(now, mediaTime) {
         signal = null;
         blink.reset();
       }
-      if (hand && $("hands").checked) {
-        const h = hand.detectForVideo(video, now).landmarks[0];
-        if (h) {
-          visible = true;
-          handPoint = true;
-          const tip = h[8],
-            target = {
-              x: Math.max(0, Math.min(1, (0.9 - tip.x) / 0.8)),
-              y: Math.max(0, Math.min(1, (tip.y - 0.1) / 0.8)),
-            };
-          motion = active ? scrollPinch.update(h, elapsed, speed) : null;
-          if (motion) pinch.reset();
-          else gesture = pinch.update(h, now);
-          position =
-            motion || gesture || pinch.since !== null
-              ? previous
-              : {
-                  x: previous.x + (target.x - previous.x) * 0.48,
-                  y: previous.y + (target.y - previous.y) * 0.48,
-                };
-        } else pinch.reset();
-      } else pinch.reset();
-      if (!handPoint) scrollPinch.reset();
-      if (reading && !handPoint && visible) {
-        position = previous;
+      const h =
+        hand && $("hands").checked
+          ? hand.detectForVideo(video, now).landmarks[0]
+          : null;
+      handPoint = Boolean(
+        h && ($("fingerPointer").checked || !$("eyes").checked),
+      );
+      if (handPoint) visible = true;
+      if (h && visible && active) {
+        motion = scrollPinch.update(h, elapsed, speed);
+        fingerScroll = Boolean(motion);
+        if (fingerScroll) pinch.reset();
+        else gesture = pinch.update(h, now);
+      } else {
+        pinch.reset();
+        scrollPinch.reset();
+      }
+      const clicking = gesture || pinch.since !== null;
+      if (clicking || (handPoint && fingerScroll)) position = previous;
+      else if (handPoint) {
+        const tip = h[8];
+        const x = Math.max(0, Math.min(1, (0.9 - tip.x) / 0.8));
+        const y = Math.max(0, Math.min(1, (tip.y - 0.1) / 0.8));
+        position = {
+          x: previous.x + (x - previous.x) * 0.48,
+          y: previous.y + (y - previous.y) * 0.48,
+        };
+      }
+      // Scrolling supplies velocity independently of the head/eye coordinates.
+      if (reading && !handPoint && visible && !fingerScroll) {
         motion =
-          closed || blink.closedAt !== null || samples
+          clicking || closed || blink.closedAt !== null || samples
             ? { axis: "y", delta: 0 }
             : scrollMotion(
                 center.hx - signal.hx,
@@ -460,7 +473,7 @@ function frame(now, mediaTime) {
       if (active) {
         send({
           motion: motion
-            ? { ...motion, source: handPoint ? "Finger" : "Head" }
+            ? { ...motion, source: fingerScroll ? "Finger" : "Head" }
             : null,
           type: "pointer",
           point: position,
@@ -468,13 +481,20 @@ function frame(now, mediaTime) {
           scroll:
             !motion &&
             $("edges").checked &&
-            !gesture &&
+            !clicking &&
             (handPoint
               ? pinch.since === null
               : !closed && blink.closedAt === null),
         });
         if (gesture) command({ type: "click" });
-        if (p && $("blink").checked && visible && !handPoint) {
+        if (
+          p &&
+          $("blink").checked &&
+          visible &&
+          !handPoint &&
+          !fingerScroll &&
+          !clicking
+        ) {
           if (blink.update(closed, now, 600)) {
             if (reading) readingMode(false);
             else command({ type: "click" });
@@ -484,15 +504,15 @@ function frame(now, mediaTime) {
         blink.reset();
         pinch.reset();
       }
-      $("tracking").textContent = motion
-        ? handPoint
-          ? "Finger scroll"
-          : "Head scroll"
-        : handPoint
-          ? "Finger tracking"
-          : p
-            ? "Face tracking · local processing"
-            : "Face lost · pointer hidden";
+      const steering = handPoint ? "Finger pointer" : "Head + eyes";
+      const scrolling = fingerScroll
+        ? " · finger scroll"
+        : motion?.delta
+          ? " · head scroll"
+          : "";
+      $("tracking").textContent = visible
+        ? steering + scrolling
+        : "Pointer hidden";
     } catch (e) {
       stop();
       status(`Tracking stopped: ${e.message}`);

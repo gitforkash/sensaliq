@@ -33,7 +33,7 @@ camera access, playback and model initialization errors separately.
   Set Eye adjustment to zero for head-only pointing. These sliders are saved locally. The red dot uses relative movement.
 - **Blink** — Enable long blink clicks. Close both eyes for 0.6–1.6 seconds,
   then reopen to click. On a single-choice dropdown, click again on the option.
-- **Finger** — Enable hand gestures. A visible hand overrides head tracking.
+- **Finger** — Enable hand gestures. Enable **Finger pointer** to steer with your index finger. Otherwise, head and eye tracking continue while you use gestures.
   Point with the index finger, bring thumb and index together briefly, then
   separate them before another click. Keep the index steady as the thumb moves.
 - **Scroll mode** — Center the pointer first. Switch on Scroll mode or say
@@ -41,7 +41,7 @@ camera access, playback and model initialization errors separately.
   Hold to continue and return to neutral to stop. Increase the displacement
   for faster scrolling. The speed slider sets the maximum in pixels per second.
   Say “pointer mode”, switch the mode off or use an enabled long blink to exit
-  without clicking. Hand tracking takes priority when your hand is in view.
+  without clicking. The pointer continues tracking during head scrolling. A thumb–middle pinch takes priority over nodding for scrolling.
 - **Finger scrolling** — With hand gestures enabled, keep the index extended
   and gently touch your thumb to your middle finger. Move the joined fingertips
   down to scroll down, up to scroll up, or sideways. Hold to keep scrolling.

@@ -30,6 +30,7 @@ test("side panel requests permission in a tab, starts preview, stops, then recov
     { runScripts: "outside-only" },
   );
   t.after(() => w.close());
+  const messages = [];
   const listeners = [],
     track = {
       stop() {
@@ -48,10 +49,15 @@ test("side panel requests permission in a tab, starts preview, stops, then recov
     },
     windows: { getCurrent: async () => ({ id: 1 }) },
     permissions: { contains: async () => false },
+    scripting: { executeScript: async () => {} },
     tabs: {
       onActivated: event,
       onUpdated: event,
-      query: async () => [],
+      query: async () => [{ id: 1 }],
+      sendMessage: async (id, msg) => {
+        messages.push(msg);
+        return { ok: true };
+      },
       create: async (opts) => {
         url = opts.url;
       },
@@ -67,7 +73,25 @@ test("side panel requests permission in a tab, starts preview, stops, then recov
     },
   };
   w.HTMLVideoElement.prototype.play = async () => {};
-  w.requestAnimationFrame = () => {};
+  let next;
+  w.HTMLVideoElement.prototype.requestVideoFrameCallback = (fn) => {
+    next = fn;
+  };
+  const face = Array.from({ length: 478 }, () => ({ x: 0.5, y: 0.5 }));
+  const hand = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+  hand[0].y = 0.8;
+  hand[8].x = 0.2;
+  hand[4].x = 0.7;
+  w.faceModel = {
+    detectForVideo: () => ({ faceLandmarks: [face], faceBlendshapes: [] }),
+  };
+  w.handModel = { detectForVideo: () => ({ landmarks: [hand] }) };
+  function frame(now) {
+    next(now, { mediaTime: now / 1000 });
+    const msg = messages.at(-1);
+    assert.equal(msg.type, "pointer");
+    return msg;
+  }
   const js = await build({
     entryPoints: ["src/controller.js"],
     bundle: true,
@@ -82,7 +106,7 @@ test("side panel requests permission in a tab, starts preview, stops, then recov
           }));
           b.onLoad({ filter: /.*/, namespace: "mock" }, () => ({
             contents:
-              'export const FilesetResolver={forVisionTasks:async()=>({})},FaceLandmarker={createFromOptions:async()=>({})},HandLandmarker={createFromOptions:()=>{throw Error("unexpected hand model")}};',
+              "export const FilesetResolver={forVisionTasks:async()=>({})},FaceLandmarker={createFromOptions:async()=>window.faceModel},HandLandmarker={createFromOptions:async()=>window.handModel};",
           }));
         },
       },
@@ -102,6 +126,29 @@ test("side panel requests permission in a tab, starts preview, stops, then recov
   await flush();
   assert.match(el("status").textContent, /Camera ready/);
   assert.equal(w.document.querySelector("video").srcObject, stream);
+  el("reading").click();
+  el("hands").click();
+  await flush();
+  assert.equal(frame(100).point.x, 0.5);
+  face[468].x = face[473].x = 0.502;
+  const gaze = frame(150);
+  assert.ok(gaze.point.x < 0.5, "visible hand must not override iris movement");
+  face[1].y = 0.52;
+  const nod = frame(200);
+  assert.ok(nod.point.y > 0.5 && nod.motion.delta > 0);
+  hand[4].x = 0.5;
+  frame(250);
+  hand[4].y = hand[12].y = 0.4;
+  face[468].x = face[473].x = 0.498;
+  const scroll = frame(300);
+  assert.equal(scroll.motion.source, "Finger");
+  assert.ok(scroll.motion.delta < 0);
+  assert.ok(scroll.point.x > nod.point.x);
+  hand[4].x = 0.7;
+  el("fingerPointer").click();
+  assert.ok(frame(350).point.x > 0.6);
+  el("fingerPointer").click();
+  assert.ok(frame(400).point.x < 0.6);
   el("stop").click();
   assert.ok(track.stopped);
   denied = true;
