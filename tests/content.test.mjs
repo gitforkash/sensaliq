@@ -120,6 +120,23 @@ test("dwell scrolls in all directions, stops on loss and changes axis on rail mo
   for (let i = 0; i < 6; i++) point(1, 0.5);
   point(1, 0.65);
   assert.ok(calls.at(-1).top > 0);
+  calls.length = 0;
+  const direct = (delta, visible = true) =>
+    send({
+      type: "pointer",
+      point: { x: 0.5, y: 0.5 },
+      visible,
+      motion: { source: "Finger", axis: "y", delta },
+    });
+  direct(12);
+  direct(-8);
+  direct(0);
+  direct(15, false);
+  point(0.5, 0.5);
+  assert.deepEqual(
+    calls.map((c) => c.top),
+    [12, -8],
+  );
   const action = (type, id) => send({ type: "action", command: { type, id } });
   assert.ok(action("dictate", 1).ok);
   assert.equal(w.document.activeElement, w.document.querySelector("input"));

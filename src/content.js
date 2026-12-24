@@ -121,8 +121,11 @@
   function scroll(target, axis, delta, behavior = "instant") {
     target.scrollBy({ [axis === "x" ? "left" : "top"]: delta, behavior });
   }
+  let locked = null;
   let dwell = null;
   function resetScroll() {
+    if (locked) status.textContent = "SensalIQ · Esc to pause";
+    locked = null;
     dwell = null;
     dot.style.outline = "";
   }
@@ -317,7 +320,39 @@
       if (msg.type === "pointer" && active) {
         lastSeen = Date.now();
         point = msg.point;
-        steer(msg.visible !== false && msg.scroll);
+        const motion = msg.visible !== false && msg.motion;
+        if (motion) {
+          dwell = null;
+          const { source, axis, delta } = motion;
+          if (
+            !locked ||
+            locked.source !== source ||
+            locked.axis !== axis ||
+            locked.target.isConnected === false
+          ) {
+            locked = { source, axis, target: container(hit(), axis) };
+          }
+          const arrow = !delta
+            ? "Paused"
+            : axis === "x"
+              ? delta > 0
+                ? "→"
+                : "←"
+              : delta > 0
+                ? "↓"
+                : "↑";
+          status.textContent =
+            source + " scroll · " + arrow + " · Esc to pause";
+          dot.style.outline = "4px solid #23d4ab";
+          if (delta && document.visibilityState !== "hidden")
+            scroll(locked.target, axis, delta);
+        } else {
+          if (locked) {
+            resetScroll();
+            status.textContent = "SensalIQ · Esc to pause";
+          }
+          steer(msg.visible !== false && msg.scroll);
+        }
         dot.style.display = msg.visible === false ? "none" : "block";
         dot.style.left = point.x * innerWidth + "px";
         dot.style.top = point.y * innerHeight + "px";

@@ -104,3 +104,38 @@ test("adaptive smoothing suppresses jitter while following large moves quickly",
   assert.ok(Math.abs(twice.x - smoothPointer(start, small, 66, 110).x) < 1e-10);
   assert.ok(smoothPointer(start, small, 33, 200).x < jitter.x);
 });
+
+import { ScrollPinch, scrollMotion } from "../src/core.js";
+test("scroll mode uses a neutral zone, velocity control and bounded frame times", () => {
+  assert.deepEqual(parseCommand("Scroll mode."), { type: "mode", on: true });
+  assert.deepEqual(parseCommand("pointer mode"), { type: "mode", on: false });
+  const motion = (x, y, ms = 40) => scrollMotion(x, y, 0.008, 0.025, ms, 750);
+  assert.equal(motion(0.002, 0.007).delta, 0);
+  assert.equal(motion(0, 0.033).delta, 30);
+  assert.ok(motion(0, 0.016).delta > 0 && motion(0, 0.016).delta < 30);
+  assert.equal(motion(0, -0.04).delta, -30);
+  assert.deepEqual(motion(0.05, 0.01, 500), { axis: "x", delta: 60 });
+});
+test("middle pinch scrolls from its own anchor, releases cleanly and excludes index clicks", () => {
+  const pinch = new ScrollPinch();
+  const h = Array.from({ length: 21 }, () => ({ x: 0.5, y: 0.5 }));
+  h[0].y = 0.8;
+  h[8].x = 0.8;
+  const move = (x, y) => {
+    h[4] = { x, y };
+    h[12] = { x, y };
+    return pinch.update(h, 40, 750);
+  };
+  assert.equal(move(0.5, 0.5).delta, 0);
+  assert.equal(move(0.51, 0.51).delta, 0);
+  assert.ok(move(0.5, 0.6).delta > 0);
+  assert.ok(move(0.5, 0.4).delta < 0);
+  assert.deepEqual(move(0.35, 0.5), { axis: "x", delta: 30 });
+  assert.deepEqual(move(0.65, 0.5), { axis: "x", delta: -30 });
+  h[12].y = 0.2;
+  assert.equal(pinch.update(h, 40, 750), null);
+  assert.equal(move(0.4, 0.4).delta, 0);
+  assert.equal(pinch.update(null, 40, 750), null);
+  h[8] = { x: 0.5, y: 0.5 };
+  assert.equal(move(0.5, 0.5), null);
+});

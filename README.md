@@ -36,7 +36,18 @@ camera access, playback and model initialization errors separately.
 - **Finger** — Enable hand gestures. A visible hand overrides head tracking.
   Point with the index finger, bring thumb and index together briefly, then
   separate them before another click. Keep the index steady as the thumb moves.
-- **Scroll** — Hold near an edge for half a second. Amber changes to green
+- **Scroll mode** — Center the pointer first. Switch on Scroll mode or say
+  “scroll mode” with voice enabled. Nod slightly down or up, or move sideways.
+  Hold to continue and return to neutral to stop. Increase the displacement
+  for faster scrolling. The speed slider sets the maximum in pixels per second.
+  Say “pointer mode”, switch the mode off or use an enabled long blink to exit
+  without clicking. Hand tracking takes priority when your hand is in view.
+- **Finger scrolling** — With hand gestures enabled, keep the index extended
+  and gently touch your thumb to your middle finger. Move the joined fingertips
+  down to scroll down, up to scroll up, or sideways. Hold to keep scrolling.
+  Return to the starting position or separate them to stop. No snap is needed.
+  Thumb and index remain the click gesture.
+- **Edge scrolling** — Hold near an edge for half a second. Amber changes to green
   when scrolling starts. Move inward to stop. Along the right or bottom
   scrollbar area, move vertically or horizontally from your starting point
   to steer. These areas are virtual and work with hidden system scrollbars.

@@ -15,6 +15,9 @@ export function parseCommand(raw) {
   const text = raw.trim().replace(/[.!?]+$/, "");
   if (/^(pause|resume|stop)( control)?$/i.test(text))
     return { type: text.split(" ")[0].toLowerCase() };
+  if (/^(?:start )?scroll mode$/i.test(text)) return { type: "mode", on: true };
+  if (/^(pointer mode|stop scrolling|exit scroll mode)$/i.test(text))
+    return { type: "mode", on: false };
   if (/^(scroll|move) (up|down|left|right)$/i.test(text))
     return {
       type: "scroll",
@@ -149,4 +152,51 @@ export function neutralPose(samples) {
   return Object.fromEntries(
     ["hx", "hy", "ex", "ey"].map((key) => [key, median(key)]),
   );
+}
+
+// A small neutral zone absorbs tremor. Favor vertical reading over diagonal drift.
+export function scrollMotion(x, y, dead, reach, elapsed, speed) {
+  const axis = Math.abs(x) > Math.abs(y) * 1.3 ? "x" : "y";
+  const offset = axis === "x" ? x : y;
+  const rate = clamp((Math.abs(offset) - dead) / reach);
+  return {
+    axis,
+    delta: (Math.sign(offset) * rate * speed * clamp(elapsed, 0, 80)) / 1000,
+  };
+}
+
+export class ScrollPinch {
+  reset() {
+    this.anchor = null;
+  }
+  update(hand, elapsed, speed) {
+    if (!hand) {
+      this.reset();
+      return null;
+    }
+    const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    const scale = distance(hand[0], hand[9]);
+    const thumb = hand[4],
+      middle = hand[12];
+    if (
+      scale < 0.03 ||
+      distance(thumb, middle) > scale * (this.anchor ? 0.48 : 0.27)
+    ) {
+      this.reset();
+      return null;
+    }
+    if (!this.anchor && distance(thumb, hand[8]) < scale * 0.38) return null;
+    const x = (thumb.x + middle.x) / 2,
+      y = (thumb.y + middle.y) / 2;
+    this.anchor ??= { x, y, scale };
+    const a = this.anchor;
+    return scrollMotion(
+      (a.x - x) / a.scale,
+      (y - a.y) / a.scale,
+      0.09,
+      0.36,
+      elapsed,
+      speed,
+    );
+  }
 }

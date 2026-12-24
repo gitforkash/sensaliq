@@ -10,6 +10,8 @@ import {
   BlinkDetector,
   PinchDetector,
   faceSignal,
+  ScrollPinch,
+  scrollMotion,
   smoothPointer,
   neutralPose,
   pointer,
@@ -67,9 +69,25 @@ function interpret(text) {
     return { type: "cancel" };
   return { type: "type", id, value: text.trim() };
 }
+const scrollPinch = new ScrollPinch();
+function readingMode(on) {
+  $("reading").checked = on;
+  blink.reset();
+  pinch.reset();
+  scrollPinch.reset();
+  if (on) $("eyes").checked = true;
+  status(
+    on ? "Scroll mode · nod slightly, then return to center." : "Pointer mode",
+  );
+}
+$("reading").onchange = () => readingMode($("reading").checked);
+$("eyes").onchange = () => {
+  if (!$("eyes").checked) readingMode(false);
+};
 async function setActive(value) {
   pending = null;
   enabled = value;
+  scrollPinch.reset();
   active = value && tabId != null;
   blink.reset();
   pinch.reset();
@@ -93,6 +111,7 @@ async function command(cmd) {
     status("Control is paused. Resume to use commands.");
     return;
   }
+  if (cmd.type === "mode") return readingMode(cmd.on);
   if (cmd.type === "cancel") {
     status("Dictation cancelled.");
     return;
@@ -113,7 +132,7 @@ $("command-form").onsubmit = (e) => {
   e.preventDefault();
   command(interpret($("command").value));
 };
-for (const id of ["head", "steady", "eye"]) {
+for (const id of ["head", "steady", "eye", "speed"]) {
   const slider = $(id);
   const key = "sensaliq." + id;
   let saved = null;
@@ -125,7 +144,8 @@ for (const id of ["head", "steady", "eye"]) {
   if (saved !== null) slider.value = saved;
   const render = () =>
     ($(id + "Value").textContent =
-      slider.value + (id === "steady" ? " ms" : "×"));
+      slider.value +
+      (id === "steady" ? " ms" : id === "speed" ? " px/s" : "×"));
   slider.oninput = () => {
     render();
     try {
@@ -158,6 +178,8 @@ let session = 0,
   files,
   loadingHand = false;
 function stop() {
+  scrollPinch.reset();
+  $("reading").checked = false;
   session++;
   starting = false;
   setupToken = null;
@@ -358,6 +380,9 @@ function frame(now, mediaTime) {
       const result = face.detectForVideo(video, now),
         p = result.faceLandmarks[0];
       const previous = position;
+      const speed = Number($("speed").value);
+      const reading = $("reading").checked;
+      let motion = null;
       let visible = false,
         handPoint = false,
         gesture = null;
@@ -405,9 +430,11 @@ function frame(now, mediaTime) {
               x: Math.max(0, Math.min(1, (0.9 - tip.x) / 0.8)),
               y: Math.max(0, Math.min(1, (tip.y - 0.1) / 0.8)),
             };
-          gesture = pinch.update(h, now);
+          motion = active ? scrollPinch.update(h, elapsed, speed) : null;
+          if (motion) pinch.reset();
+          else gesture = pinch.update(h, now);
           position =
-            gesture || pinch.since !== null
+            motion || gesture || pinch.since !== null
               ? previous
               : {
                   x: previous.x + (target.x - previous.x) * 0.48,
@@ -415,12 +442,31 @@ function frame(now, mediaTime) {
                 };
         } else pinch.reset();
       } else pinch.reset();
+      if (!handPoint) scrollPinch.reset();
+      if (reading && !handPoint && visible) {
+        position = previous;
+        motion =
+          closed || blink.closedAt !== null || samples
+            ? { axis: "y", delta: 0 }
+            : scrollMotion(
+                center.hx - signal.hx,
+                signal.hy - center.hy,
+                0.008,
+                0.025,
+                elapsed,
+                speed,
+              );
+      }
       if (active) {
         send({
+          motion: motion
+            ? { ...motion, source: handPoint ? "Finger" : "Head" }
+            : null,
           type: "pointer",
           point: position,
           visible,
           scroll:
+            !motion &&
             $("edges").checked &&
             !gesture &&
             (handPoint
@@ -429,17 +475,24 @@ function frame(now, mediaTime) {
         });
         if (gesture) command({ type: "click" });
         if (p && $("blink").checked && visible && !handPoint) {
-          if (blink.update(closed, now, 600)) command({ type: "click" });
+          if (blink.update(closed, now, 600)) {
+            if (reading) readingMode(false);
+            else command({ type: "click" });
+          }
         } else blink.reset();
       } else {
         blink.reset();
         pinch.reset();
       }
-      $("tracking").textContent = handPoint
-        ? "Finger tracking"
-        : p
-          ? "Face tracking · local processing"
-          : "Face lost · pointer hidden";
+      $("tracking").textContent = motion
+        ? handPoint
+          ? "Finger scroll"
+          : "Head scroll"
+        : handPoint
+          ? "Finger tracking"
+          : p
+            ? "Face tracking · local processing"
+            : "Face lost · pointer hidden";
     } catch (e) {
       stop();
       status(`Tracking stopped: ${e.message}`);
@@ -502,6 +555,7 @@ setInterval(() => {
 }, 1000);
 function disconnect() {
   if (tabId != null) send({ type: "state", active: false });
+  scrollPinch.reset();
   generation++;
   tabId = undefined;
   practiceId = null;
