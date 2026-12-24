@@ -9,9 +9,12 @@ With Node 20 or newer, run `npm ci`, then `npm run build`. Open
 select the resulting **dist** folder. The models are included. Run
 `npm run models` only to refresh them from Google.
 
-Open an HTTP(S) page and click the extension icon. Keep the controller visible
-beside the page. Numbers appear automatically. Try **Open practice page** first.
-After a full navigation or reload, click the toolbar icon again.
+Open an HTTP(S) page and click the extension icon. Chrome 120+ opens the controller in its side panel. Numbers appear automatically. Try **Open practice page** first.
+Keep the panel open while browsing. To follow switches to other websites,
+enable **Follow tabs automatically** and grant the optional HTTP(S) permission.
+Turn it off to revoke that permission. With single-tab access, click the extension
+icon again on new sites. The panel reconnects on permitted page reloads.
+Pause and Stop remain in effect when switching tabs.
 
 ## Controls
 

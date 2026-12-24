@@ -1,3 +1,4 @@
+import { followTabs } from "./tabs.js";
 import {
   FaceLandmarker,
   HandLandmarker,
@@ -12,7 +13,7 @@ import {
 } from "./core.js";
 const $ = (id) => document.getElementById(id),
   video = document.querySelector("video");
-let tabId = Number(new URLSearchParams(location.search).get("tab")),
+let tabId,
   stream,
   face,
   hand,
@@ -33,31 +34,23 @@ const status = (text) => {
   $("status").textContent = text;
 };
 let practiceId;
+let enabled = true,
+  generation = 0;
 async function send(message) {
-  if (practiceId) {
-    try {
-      return await chrome.runtime.sendMessage({
-        source: "sensaliq",
-        practiceId,
-        ...message,
-      });
-    } catch {
-      active = false;
-      status("Practice page closed. Reopen the extension on a tab.");
-      return { ok: false };
-    }
-  }
+  if (tabId == null) return { ok: false };
+  const ticket = generation;
+  const payload = { source: "sensaliq", ...message };
   try {
-    return await chrome.tabs.sendMessage(tabId, {
-      source: "sensaliq",
-      ...message,
-    });
+    const reply = practiceId
+      ? await chrome.runtime.sendMessage({ ...payload, practiceId })
+      : await chrome.tabs.sendMessage(tabId, payload);
+    return ticket === generation ? reply : { ok: false };
   } catch {
-    active = false;
-    $("pause").textContent = "Resume";
-    status(
-      "Page disconnected. Reopen SensalIQ from the extension icon after navigation.",
-    );
+    if (ticket === generation) {
+      active = false;
+      $("target").textContent =
+        "Disconnected. Click the SensalIQ toolbar icon to reconnect.";
+    }
     return { ok: false };
   }
 }
@@ -73,11 +66,12 @@ function interpret(text) {
 }
 async function setActive(value) {
   pending = null;
-  active = value;
+  enabled = value;
+  active = value && tabId != null;
   blink.reset();
   pinch.reset();
   await send({ type: "state", active });
-  $("pause").textContent = active ? "Pause" : "Resume";
+  $("pause").textContent = enabled ? "Pause" : "Resume";
 }
 async function command(cmd) {
   if (!cmd) {
@@ -105,9 +99,9 @@ async function command(cmd) {
     pending = { id: cmd.id, until: Date.now() + 15000 };
   if (result?.message) status(result.message);
 }
-$("pause").onclick = () => setActive(!active);
-chrome.runtime.onMessage.addListener((msg) => {
-  if (msg.type === "emergency-pause") {
+$("pause").onclick = () => setActive(!enabled);
+chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg.type === "emergency-pause" && sender.tab?.id === tabId) {
     setActive(false);
     status("Paused with Escape.");
   }
@@ -134,6 +128,8 @@ function stop() {
   blink.reset();
   pinch.reset();
   running = false;
+  enabled = false;
+  $("pause").textContent = "Resume";
   active = false;
   stream?.getTracks().forEach((t) => t.stop());
   stream = null;
@@ -346,24 +342,56 @@ $("voice").onclick = () => {
 setInterval(() => {
   if (active && !running) send({ type: "heartbeat" });
 }, 1000);
-chrome.runtime.onMessage.addListener((msg) => {
-  if (
-    msg.type === "practice-ready" &&
-    practiceId &&
-    practiceId === msg.practiceId
-  ) {
-    setActive(true);
-    status("Practice page ready. Try a command.");
-  }
-});
-$("demo").onclick = async () => {
-  await setActive(false);
-  practiceId = crypto.randomUUID();
-  await chrome.windows.create({
-    url: chrome.runtime.getURL("practice.html#" + practiceId),
-    type: "normal",
-  });
-};
+function disconnect() {
+  if (tabId != null) send({ type: "state", active: false });
+  generation++;
+  tabId = undefined;
+  practiceId = null;
+  active = false;
+  pending = null;
+  blink.reset();
+  pinch.reset();
+  $("target").textContent = "Connecting to the active tab…";
+}
+async function init() {
+  const { id: windowId } = await chrome.windows.getCurrent();
+  const origins = {
+    origins: chrome.runtime.getManifest().optional_host_permissions,
+  };
+  const refresh = followTabs(
+    chrome,
+    windowId,
+    disconnect,
+    (id, token, url) => {
+      tabId = id;
+      practiceId = token;
+      $("target").textContent = token
+        ? "Practice page"
+        : "Connected · " + (url ? new URL(url).hostname : "current tab");
+      setActive(enabled);
+    },
+    () => {
+      $("target").textContent =
+        "Click the SensalIQ toolbar icon on this site to allow access. Chrome internal pages are unavailable.";
+    },
+  );
+  $("follow").onchange = async () => {
+    try {
+      if ($("follow").checked) await chrome.permissions.request(origins);
+      else await chrome.permissions.remove(origins);
+    } finally {
+      $("follow").checked = await chrome.permissions.contains(origins);
+      refresh();
+    }
+  };
+  $("follow").checked = await chrome.permissions.contains(origins);
+  refresh();
+  $("demo").onclick = () =>
+    chrome.tabs.create({
+      windowId,
+      url: chrome.runtime.getURL("practice.html#" + crypto.randomUUID()),
+    });
+}
 window.addEventListener("pagehide", () => {
   stream?.getTracks().forEach((t) => t.stop());
   recognition?.stop();
@@ -371,4 +399,4 @@ window.addEventListener("pagehide", () => {
 });
 
 $("pause").disabled = false;
-setActive(true);
+init();

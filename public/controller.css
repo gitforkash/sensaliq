@@ -273,3 +273,38 @@ input:focus-visible {
 [hidden] {
   display: none !important;
 }
+#target {
+  font-weight: 600;
+  color: #216b59;
+  overflow-wrap: anywhere;
+}
+.follow {
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  align-items: center;
+}
+@media (max-width: 380px) {
+  main,
+  header {
+    padding: 14px;
+  }
+  .card {
+    padding: 10px;
+  }
+  .actions {
+    flex-wrap: wrap;
+  }
+  input {
+    min-width: 0;
+  }
+  input[type="range"] {
+    max-width: 42%;
+  }
+  .preview {
+    height: 145px;
+  }
+  h2 {
+    font-size: 23px;
+  }
+}

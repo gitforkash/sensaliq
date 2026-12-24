@@ -20,12 +20,15 @@
   const selector =
     'input:not([type="hidden"]),textarea,select,button,a[href],[role="button"],[role="combobox"],[contenteditable="true"],[tabindex]';
   function refresh() {
-    labels.replaceChildren();
     targets.clear();
-    if (!active) return;
+    if (!active) {
+      labels.replaceChildren();
+      return;
+    }
+    if (!host.isConnected) document.documentElement.append(host);
+    const batch = document.createDocumentFragment();
     for (const el of document.querySelectorAll(selector)) {
-      const r = el.getBoundingClientRect(),
-        s = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
       if (
         el.disabled ||
         el.closest("[inert]") ||
@@ -35,8 +38,7 @@
         r.top > innerHeight ||
         r.right < 0 ||
         r.left > innerWidth ||
-        s.visibility === "hidden" ||
-        s.display === "none"
+        getComputedStyle(el).visibility === "hidden"
       )
         continue;
       if (!ids.has(el)) ids.set(el, nextId++);
@@ -48,8 +50,9 @@
       badge.textContent = id;
       badge.style.left = `${Math.max(0, Math.min(innerWidth - 28, r.left))}px`;
       badge.style.top = `${Math.max(0, r.top - 10)}px`;
-      labels.append(badge);
+      batch.append(badge);
     }
+    labels.replaceChildren(batch);
   }
   const menu = document.createElement("div");
   menu.style.cssText =
@@ -320,6 +323,7 @@
         dot.style.top = point.y * innerHeight + "px";
       }
       if (msg.type === "action") {
+        if (document.visibilityState === "hidden") throw Error("Tab is hidden");
         resetScroll();
         if (!active) throw Error("Control is paused");
         reply({ ok: true, message: action(msg.command) });
