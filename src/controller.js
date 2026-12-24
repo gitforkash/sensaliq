@@ -1,3 +1,4 @@
+import { timed, releaseStream, cameraFailure } from "./camera.js";
 import { followTabs } from "./tabs.js";
 import {
   FaceLandmarker,
@@ -123,7 +124,15 @@ $("calibrate").onclick = () => {
     } else status("No face visible. Try again with your face in frame.");
   }, 3000);
 };
+let session = 0,
+  setupToken,
+  files,
+  loadingHand = false;
 function stop() {
+  session++;
+  starting = false;
+  setupToken = null;
+  $("setup").hidden = false;
   pending = null;
   blink.reset();
   pinch.reset();
@@ -148,57 +157,156 @@ function stop() {
   status("Stopped. Camera and voice are off.");
 }
 $("stop").onclick = stop;
-$("start").onclick = async () => {
+async function setup() {
+  setupToken = crypto.randomUUID();
+  await chrome.tabs.create({
+    url: chrome.runtime.getURL("camera.html#" + setupToken),
+  });
+  status("Choose Request camera access in the setup tab, then allow video.");
+}
+$("setup").onclick = setup;
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (
+    message.type !== "camera-ready" ||
+    !setupToken ||
+    message.token !== setupToken ||
+    sender.url?.split("#")[0] !== chrome.runtime.getURL("camera.html")
+  )
+    return;
+  setupToken = null;
+  reply({ ok: true });
+  startCamera(true);
+});
+async function loadHand() {
+  if (hand || !files || loadingHand || !$("hands").checked) return;
+  loadingHand = true;
+  try {
+    hand = await timed(
+      HandLandmarker.createFromOptions(files, {
+        baseOptions: {
+          modelAssetPath: chrome.runtime.getURL("models/hand_landmarker.task"),
+        },
+        runningMode: "VIDEO",
+        numHands: 1,
+      }),
+      20000,
+      (model) => model.close(),
+    );
+  } catch (e) {
+    $("hands").checked = false;
+    status("Hand tracking unavailable · " + e.message);
+  } finally {
+    loadingHand = false;
+  }
+}
+$("hands").onchange = () => {
+  if (running) loadHand();
+};
+$("start").onclick = () => startCamera(false);
+async function startCamera(afterSetup) {
   if (starting || running) return;
+  const ticket = ++session;
+  setupToken = null;
   starting = true;
   $("start").disabled = true;
-  status("Loading local vision models and requesting camera access…");
+  $("stop").disabled = false;
+  $("setup").hidden = true;
+  let stage = "Camera access";
+  status("Checking camera permission…");
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { width: 640, height: 480, frameRate: { ideal: 30, max: 30 } },
-      audio: false,
-    });
-    video.srcObject = stream;
-    await video.play();
-    const files = await FilesetResolver.forVisionTasks(
-      chrome.runtime.getURL("wasm"),
+    if (!afterSetup) {
+      const permission = await navigator.permissions
+        ?.query({ name: "camera" })
+        .catch(() => null);
+      if (ticket !== session) return;
+      if (permission && permission.state !== "granted") {
+        await setup();
+        return;
+      }
+    }
+    status("Opening camera…");
+    const acquired = await timed(
+      navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 640 },
+          height: { ideal: 480 },
+          frameRate: { ideal: 30 },
+        },
+        audio: false,
+      }),
+      10000,
+      releaseStream,
     );
-    face ??= await FaceLandmarker.createFromOptions(files, {
-      baseOptions: {
-        modelAssetPath: chrome.runtime.getURL("models/face_landmarker.task"),
-      },
-      runningMode: "VIDEO",
-      numFaces: 1,
-      outputFaceBlendshapes: true,
-    });
-    hand ??= await HandLandmarker.createFromOptions(files, {
-      baseOptions: {
-        modelAssetPath: chrome.runtime.getURL("models/hand_landmarker.task"),
-      },
-      runningMode: "VIDEO",
-      numHands: 1,
-    });
+    if (ticket !== session) {
+      releaseStream(acquired);
+      return;
+    }
+    stream = acquired;
+    stream.getVideoTracks()[0].onended = () => {
+      if (ticket === session) {
+        stop();
+        status("Camera disconnected. Reconnect it and press Start camera.");
+      }
+    };
+    stage = "Video playback";
+    status("Starting preview…");
+    video.srcObject = stream;
+    await timed(video.play(), 8000);
+    if (ticket !== session) return;
+    document.querySelector(".camera-placeholder").hidden = true;
+    $("tracking").textContent = "Camera on · loading tracking";
+    stage = "Vision runtime";
+    status("Loading local vision runtime…");
+    files ??= await timed(
+      FilesetResolver.forVisionTasks(chrome.runtime.getURL("wasm")),
+      10000,
+    );
+    if (ticket !== session) return;
+    stage = "Face tracking";
+    status("Loading local face model…");
+    if (!face) {
+      const model = await timed(
+        FaceLandmarker.createFromOptions(files, {
+          baseOptions: {
+            modelAssetPath: chrome.runtime.getURL(
+              "models/face_landmarker.task",
+            ),
+          },
+          runningMode: "VIDEO",
+          numFaces: 1,
+          outputFaceBlendshapes: true,
+        }),
+        25000,
+        (m) => m.close(),
+      );
+      if (ticket !== session) {
+        model.close();
+        return;
+      }
+      face = model;
+    }
     center = null;
     signal = null;
+    lastVideo = -1;
     running = true;
-    document.querySelector(".camera-placeholder").hidden = true;
     $("pause").disabled = false;
-    $("stop").disabled = false;
     $("calibrate").disabled = false;
-    await setActive(true);
-    status(
-      "Camera ready. Center the pointer before browsing. Blink and hand clicks are opt-in.",
-    );
+    setActive(true);
+    status("Camera ready. Center the pointer before browsing.");
     requestAnimationFrame(frame);
+    loadHand();
   } catch (e) {
+    if (ticket !== session) return;
     stop();
-    status(
-      `Could not start: ${e.message}. Check camera permissions and model files.`,
-    );
+    status(cameraFailure(stage, e));
   } finally {
-    starting = false;
+    if (ticket === session) {
+      starting = false;
+      $("start").disabled = running;
+      $("setup").hidden = running;
+    }
   }
-};
+}
 function frame(now) {
   if (!running) return;
   if (now - lastFrame > 65 && video.currentTime !== lastVideo) {
@@ -237,7 +345,7 @@ function frame(now) {
         signal = null;
         blink.reset();
       }
-      if ($("hands").checked) {
+      if (hand && $("hands").checked) {
         const h = hand.detectForVideo(video, now).landmarks[0];
         if (h) {
           visible = true;
@@ -393,6 +501,8 @@ async function init() {
     });
 }
 window.addEventListener("pagehide", () => {
+  session++;
+  setupToken = null;
   stream?.getTracks().forEach((t) => t.stop());
   recognition?.stop();
   send({ type: "state", active: false });

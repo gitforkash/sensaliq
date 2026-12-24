@@ -16,6 +16,15 @@ Turn it off to revoke that permission. With single-tab access, click the extensi
 icon again on new sites. The panel reconnects on permitted page reloads.
 Pause and Stop remain in effect when switching tabs.
 
+## Camera setup
+
+Press **Start camera**. If a setup tab opens, click **Request camera access**
+and allow video for SensalIQ. The tab releases its test stream and the side
+panel starts the preview. Use **Camera setup** to repeat the permission check.
+If access is blocked, check Chrome’s camera settings and, on macOS, System
+Settings → Privacy & Security → Camera → Google Chrome. The panel reports
+camera access, playback and model initialization errors separately.
+
 ## Controls
 
 - **Head** — Start the camera, allow access, press **Center pointer** and face

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SensalIQ camera setup</title>
+    <link rel="stylesheet" href="controller.css" />
+  </head>
+  <body>
+    <main style="max-width: 510px; margin: 8vh auto">
+      <div class="eyebrow">SensalIQ · Camera setup</div>
+      <h2>Allow camera access</h2>
+      <p>
+        Choose Allow in Chrome’s prompt. SensalIQ uses the camera for local
+        tracking. This check requests video only and releases the camera before
+        returning to the side panel.
+      </p>
+      <button id="grant" class="primary">Request camera access</button>
+      <p id="result" role="status"></p>
+    </main>
+    <script src="camera.js"></script>
+  </body>
+</html>
