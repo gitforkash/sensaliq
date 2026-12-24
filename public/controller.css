@@ -1,0 +1,275 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f6f8fa;
+  color: #182b35;
+  font:
+    14px -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 22px 24px;
+  background: white;
+  border-bottom: 1px solid #e7ecee;
+}
+.logo {
+  width: 40px;
+  height: 40px;
+  background: #163d3b;
+  border-radius: 13px;
+  color: white;
+  font: bold 32px Georgia;
+  text-align: center;
+}
+.logo span {
+  color: #85d9bd;
+  font-size: 18px;
+}
+h1 {
+  font-size: 21px;
+  letter-spacing: -1px;
+  margin: 0;
+}
+header p {
+  font-size: 10px;
+  color: #7b8b91;
+  margin: 3px 0;
+}
+.pill {
+  margin-left: auto;
+  border: 1px solid #dbe6e4;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #528178;
+}
+main {
+  padding: 25px 24px;
+}
+.eyebrow {
+  font-size: 9px;
+  letter-spacing: 2px;
+  color: #4b8e7e;
+  font-weight: 700;
+}
+h2 {
+  font-size: 31px;
+  letter-spacing: -1.2px;
+  margin: 9px 0;
+}
+.intro {
+  color: #7c8a92;
+  margin: 0 0 22px;
+  font-size: 13px;
+}
+.preview {
+  height: 194px;
+  border-radius: 17px;
+  position: relative;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 30%, #34514f, #192c30);
+  color: #bbd6ce;
+}
+video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+.camera-placeholder {
+  position: absolute;
+  inset: 45px 0;
+  text-align: center;
+  font-size: 42px;
+}
+.camera-placeholder small {
+  display: block;
+  font-size: 11px;
+  margin-top: 10px;
+}
+.preview-footer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 15px;
+  display: flex;
+  justify-content: space-between;
+  background: #10222288;
+  font-size: 11px;
+}
+.live-dot {
+  width: 6px;
+  height: 6px;
+  background: #9db6ad;
+  border-radius: 50%;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+button {
+  border: 1px solid #dce5e5;
+  background: white;
+  color: #23423e;
+  padding: 10px 12px;
+  border-radius: 9px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 11px;
+}
+button:hover {
+  background: #edf5f2;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary {
+  flex: 1;
+  background: #216b59;
+  border-color: #216b59;
+  color: white;
+}
+.primary:hover {
+  background: #155443;
+}
+#status {
+  font-size: 11px;
+  line-height: 1.5;
+  color: #60756e;
+  min-height: 32px;
+}
+.card {
+  border: 1px solid #e3e9e8;
+  border-radius: 14px;
+  background: white;
+  padding: 16px;
+  margin: 14px 0;
+}
+.card-heading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 12px;
+}
+.card-heading > input,
+.card-heading > button {
+  margin-left: auto;
+}
+.icon {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+  background: #edf5f1;
+  color: #387e67;
+  text-align: center;
+  font-size: 23px;
+}
+h3 {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.card-heading p {
+  font-size: 10px;
+  color: #87918f;
+  margin: 0;
+}
+.secondary {
+  width: 100%;
+  background: #f5f8f7;
+  font-size: 10px;
+  margin-bottom: 8px;
+}
+label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  margin-top: 14px;
+  gap: 12px;
+}
+input[type="range"] {
+  width: 135px;
+  accent-color: #28725d;
+}
+input[type="checkbox"] {
+  accent-color: #28725d;
+  width: 16px;
+  height: 16px;
+}
+small {
+  display: block;
+  color: #8c9793;
+  font-size: 9px;
+  margin-top: 4px;
+}
+.examples {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #536b64;
+  background: #f5f8f7;
+  border-radius: 8px;
+  padding: 10px;
+}
+.examples span {
+  display: block;
+}
+.privacy,
+.hint {
+  font-size: 10px;
+  line-height: 1.6;
+  color: #7b8985;
+}
+form {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+}
+form input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid #dde5e2;
+  border-radius: 8px;
+  padding: 9px;
+  font: 10px system-ui;
+}
+#heard {
+  font-size: 10px;
+  color: #6a857b;
+}
+em {
+  font-style: normal;
+  font-size: 7px;
+  color: #a58c56;
+  margin-left: 4px;
+}
+footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #89958f;
+}
+footer button {
+  font-size: 10px;
+  border: 0;
+  background: none;
+}
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #70bea6;
+  outline-offset: 2px;
+}
+[hidden] {
+  display: none !important;
+}

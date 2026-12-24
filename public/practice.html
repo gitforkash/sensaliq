@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SensalIQ practice</title>
+    <style>
+      body {
+        font: 18px system-ui;
+        max-width: 760px;
+        margin: 80px auto;
+        color: #23443a;
+        background: #f4f8f6;
+      }
+      h1 {
+        font-size: 52px;
+        letter-spacing: -2px;
+      }
+      label {
+        display: block;
+        margin: 32px 0 10px;
+      }
+      input,
+      select,
+      button {
+        font: inherit;
+        padding: 16px;
+        border-radius: 12px;
+        border: 1px solid #bdd0c5;
+      }
+      button {
+        background: #236b55;
+        color: white;
+        cursor: pointer;
+      }
+      section {
+        padding: 30px;
+        background: white;
+        border-radius: 20px;
+      }
+      #result {
+        min-height: 40px;
+      }
+      .spacer {
+        height: 80vh;
+      }
+    </style>
+  </head>
+  <body>
+    <p>SENSALIQ / PRACTICE SPACE</p>
+    <h1>Small movements.<br />New possibilities.</h1>
+    <p>Try the numbered voice commands.</p>
+    <section>
+      <label for="fruit">What’s your favorite fruit?</label
+      ><input id="fruit" placeholder="Say: focus on 1 and enter Apple" /><label
+        ><input type="checkbox" /> Try a checkbox</label
+      ><label for="state">Where would you like to go?</label
+      ><select id="state">
+        <option>Choose a state</option>
+        <option>Washington</option>
+        <option>California</option>
+        <option>New York</option>
+      </select>
+      <p><button id="save">Save my choices</button></p>
+      <p id="result" role="status"></p>
+    </section>
+    <div style="overflow: auto">
+      <p style="width: 180vw; display: flex; justify-content: space-between">
+        <span>Scroll right →</span><span>← Scroll left</span>
+      </p>
+    </div>
+    <div class="spacer"></div>
+    <h2>You scrolled here. Nicely done.</h2>
+    <p>Try saying “scroll up”.</p>
+    <script src="content.js"></script>
+    <script src="practice.js"></script>
+  </body>
+</html>

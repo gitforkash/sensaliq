@@ -1,0 +1,52 @@
+# SensalIQ
+
+A Chrome Manifest V3 extension for hands-free control of a selected web page.
+
+## Install
+
+With Node 20 or newer, run `npm ci`, then `npm run build`. Open
+`chrome://extensions`, enable Developer mode, choose **Load unpacked** and
+select the resulting **dist** folder. The models are included. Run
+`npm run models` only to refresh them from Google.
+
+Open an HTTP(S) page and click the extension icon. Keep the controller visible
+beside the page. Numbers appear automatically. Try **Open practice page** first.
+After a full navigation or reload, click the toolbar icon again.
+
+## Controls
+
+- **Head** — Start the camera, allow access, press **Center pointer** and face
+  the center of the page for three seconds. Adjust head sensitivity and eye
+  adjustment for comfort. The red dot uses relative movement.
+- **Blink** — Enable long blink clicks. Close both eyes for 0.6–1.6 seconds,
+  then reopen to click. On a single-choice dropdown, click again on the option.
+- **Finger** — Enable hand gestures. A visible hand overrides head tracking.
+  Point with the index finger, bring thumb and index together briefly, then
+  separate them before another click. Keep the index steady as the thumb moves.
+- **Scroll** — Hold near an edge for half a second. Amber changes to green
+  when scrolling starts. Move inward to stop. Along the right or bottom
+  scrollbar area, move vertically or horizontally from your starting point
+  to steer. These areas are virtual and work with hidden system scrollbars.
+- **Voice** — Enable the microphone or type a command. Try “focus on 1 and
+  enter Apple”, “focus on 2 and click”, “focus on 3 and select option
+  Washington”, “scroll left”, “hide numbers” or “show numbers”. “Focus on 1
+  and enter” waits up to 15 seconds for the next phrase. Say “cancel” to
+  discard it. Entry replaces the field contents.
+- **Escape** pauses page control. Resume in the controller. **Stop** or
+  closing the controller releases camera and voice access.
+
+## Privacy and limits
+
+Video inference runs locally with bundled MediaPipe models. Chrome may send
+speech to an online service. Avoid dictating secrets. Commands act immediately.
+Only the selected page is controlled. Browser chrome, restricted pages, embedded
+frames and closed shadow roots are outside its scope. Some websites require
+trusted physical input. Lighting, posture and camera angle affect recognition.
+
+## Verification
+
+Run `npm test` for command, gesture, pointer, scrolling and DOM tests.
+For a hardware check, use the practice page to enter text, toggle the checkbox,
+choose a state, save and scroll in both axes. Check that a short blink and
+a held pinch produce no repeated clicks, then press Escape and verify controls
+are paused.

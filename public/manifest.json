@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "SensalIQ — hands-free browser",
+  "version": "0.2.0",
+  "description": "Head and eye pointer, deliberate blink, voice commands and experimental hand gestures.",
+  "permissions": ["activeTab", "scripting"],
+  "action": { "default_title": "Open SensalIQ for this tab" },
+  "background": { "service_worker": "background.js" },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
+  }
+}

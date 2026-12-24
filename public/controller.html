@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>SensalIQ Control</title>
+    <link rel="stylesheet" href="controller.css" />
+  </head>
+  <body>
+    <header>
+      <div class="logo">s<span>•</span></div>
+      <div>
+        <h1>SensalIQ</h1>
+        <p>A little movement. More possibility.</p>
+      </div>
+      <span class="pill">BETA</span>
+    </header>
+    <main>
+      <div class="eyebrow">YOUR HANDS-FREE SPACE</div>
+      <h2>Browse your way.</h2>
+      <p class="intro">Look, speak, or gesture. You’re in control.</p>
+      <section class="preview">
+        <video autoplay muted playsinline></video>
+        <div class="camera-placeholder">
+          ◎<small>Your camera stays on this device</small>
+        </div>
+        <div class="preview-footer">
+          <span id="tracking">Camera off</span><span class="live-dot"></span>
+        </div>
+      </section>
+      <div class="actions">
+        <button id="start" class="primary">Start camera</button
+        ><button id="pause" disabled>Pause</button
+        ><button id="stop" disabled>Stop</button>
+      </div>
+      <p id="status" role="status">
+        Open this extension on the page you want to control.
+      </p>
+      <section class="card">
+        <div class="card-heading">
+          <span class="icon">◉</span>
+          <div>
+            <h3>Head + eyes</h3>
+            <p>Head for reach. Eyes for precision.</p>
+          </div>
+          <input
+            id="eyes"
+            type="checkbox"
+            checked
+            aria-label="Head and eyes enabled"
+          />
+        </div>
+        <button id="calibrate" class="secondary" disabled>
+          Center pointer · look straight ahead</button
+        ><label
+          >Head sensitivity
+          <input
+            id="head"
+            type="range"
+            min="1"
+            max="8"
+            step=".1"
+            value="3.5" /></label
+        ><label
+          >Eye adjustment
+          <input
+            id="eye"
+            type="range"
+            min="0"
+            max="1.5"
+            step=".05"
+            value=".35" /></label
+        ><label
+          ><span
+            >Long blink to click
+            <small>Hold 0.6–1.6 seconds, then open</small></span
+          ><input id="blink" type="checkbox" /></label
+        ><label
+          ><span
+            >Edge scrolling
+            <small
+              >Hold at any edge for 0.5 seconds. Move inward to stop.</small
+            ></span
+          ><input id="edges" type="checkbox" checked
+        /></label>
+      </section>
+      <section class="card">
+        <div class="card-heading">
+          <span class="icon">⌁</span>
+          <div>
+            <h3>Voice commands</h3>
+            <p>Say what you want to do.</p>
+          </div>
+          <button id="voice">Enable</button>
+        </div>
+        <p class="privacy">
+          Speech may be processed by your browser’s online speech service.
+        </p>
+        <div class="examples">
+          “Scroll down” <span>“Focus on 1 and enter Apple”</span> “Focus on 3
+          and select option Washington”
+        </div>
+        <form id="command-form">
+          <input
+            id="command"
+            placeholder="Or type a command to try it…"
+            aria-label="Command"
+          /><button>Run</button>
+        </form>
+        <p id="heard" aria-live="polite">Voice is off</p>
+      </section>
+      <section class="card">
+        <div class="card-heading">
+          <span class="icon">✧</span>
+          <div>
+            <h3>Hand gestures <em>EXPERIMENTAL</em></h3>
+            <p>Point with your index finger.</p>
+          </div>
+          <input
+            id="hands"
+            type="checkbox"
+            aria-label="Hand gestures enabled"
+          />
+        </div>
+        <p class="hint">
+          Point with your index fingertip. Bring your thumb and index together
+          to click once. Separate them before the next click.
+        </p>
+      </section>
+      <footer>
+        <span>Esc pauses instantly</span
+        ><button id="demo">Open practice page</button>
+      </footer>
+    </main>
+    <script src="controller.js"></script>
+  </body>
+</html>
