@@ -28,8 +28,9 @@ camera access, playback and model initialization errors separately.
 ## Controls
 
 - **Head** — Start the camera, allow access, press **Center pointer** and face
-  the center of the page for three seconds. Adjust head sensitivity and eye
-  adjustment for comfort. The red dot uses relative movement.
+  the center of the page for three seconds. Start with sensitivity 8.5×. Increase it to 10–12× for less movement.
+  Increase Steadiness to reduce tremor or lower it for faster fine adjustments.
+  Set Eye adjustment to zero for head-only pointing. These sliders are saved locally. The red dot uses relative movement.
 - **Blink** — Enable long blink clicks. Close both eyes for 0.6–1.6 seconds,
   then reopen to click. On a single-choice dropdown, click again on the option.
 - **Finger** — Enable hand gestures. A visible hand overrides head tracking.

@@ -77,3 +77,30 @@ test("enter supports inline and follow-up text", () => {
     direction: -1,
   });
 });
+import { smoothPointer, neutralPose } from "../src/core.js";
+test("small head excursions reach all edges and eye trim stays bounded", () => {
+  const c = { hx: 0.5, hy: 0.5, ex: 0, ey: 0 };
+  for (const dir of [-1, 1]) {
+    const p = pointer(
+      { ...c, hx: 0.5 + 0.06 * dir, hy: 0.5 + 0.06 * dir },
+      c,
+      8.5,
+      0.1,
+    );
+    assert.equal(p.x, (1 - dir) / 2);
+    assert.equal(p.y, (1 + dir) / 2);
+  }
+  assert.ok(pointer({ ...c, ey: 100 }, c, 8.5, 0.1).y <= 0.545);
+  assert.deepEqual(neutralPose([c, c, { ...c, hx: 0.8, ey: 100 }]), c);
+});
+test("adaptive smoothing suppresses jitter while following large moves quickly", () => {
+  const start = { x: 0.5, y: 0.5 },
+    small = { x: 0.506, y: 0.5 },
+    far = { x: 0.9, y: 0.5 };
+  const jitter = smoothPointer(start, small, 33, 110);
+  assert.ok(jitter.x - 0.5 < 0.0015);
+  assert.ok(smoothPointer(start, far, 33, 110).x > 0.79);
+  const twice = smoothPointer(jitter, small, 33, 110);
+  assert.ok(Math.abs(twice.x - smoothPointer(start, small, 66, 110).x) < 1e-10);
+  assert.ok(smoothPointer(start, small, 33, 200).x < jitter.x);
+});

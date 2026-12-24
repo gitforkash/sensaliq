@@ -10,6 +10,8 @@ import {
   BlinkDetector,
   PinchDetector,
   faceSignal,
+  smoothPointer,
+  neutralPose,
   pointer,
 } from "./core.js";
 const $ = (id) => document.getElementById(id),
@@ -111,12 +113,39 @@ $("command-form").onsubmit = (e) => {
   e.preventDefault();
   command(interpret($("command").value));
 };
+for (const id of ["head", "steady", "eye"]) {
+  const slider = $(id);
+  const key = "sensaliq." + id;
+  let saved = null;
+  try {
+    saved = window.localStorage?.getItem(key);
+  } catch {
+    /* Storage may be disabled. */
+  }
+  if (saved !== null) slider.value = saved;
+  const render = () =>
+    ($(id + "Value").textContent =
+      slider.value + (id === "steady" ? " ms" : "×"));
+  slider.oninput = () => {
+    render();
+    try {
+      window.localStorage?.setItem(key, slider.value);
+    } catch {
+      /* Keep the session value. */
+    }
+  };
+  render();
+}
+let samples = null;
 $("calibrate").onclick = () => {
   status("Look at the center of your target page. Centering in 3 seconds…");
   clearTimeout(calibrationTimer);
+  samples = [];
   calibrationTimer = setTimeout(() => {
-    if (signal) {
-      center = { ...signal };
+    const recent = samples;
+    samples = null;
+    if (signal && recent.length) {
+      center = neutralPose(recent);
       position = { x: 0.5, y: 0.5 };
       status(
         "Centered. Move your head gently; use your eyes for small adjustments.",
@@ -144,6 +173,7 @@ function stop() {
   stream = null;
   video.srcObject = null;
   clearTimeout(calibrationTimer);
+  samples = null;
   voiceOn = false;
   recognition?.stop();
   $("voice").textContent = "Enable";
@@ -288,12 +318,14 @@ async function startCamera(afterSetup) {
     center = null;
     signal = null;
     lastVideo = -1;
+    lastFrame = 0;
+    position = { x: 0.5, y: 0.5 };
     running = true;
     $("pause").disabled = false;
     $("calibrate").disabled = false;
     setActive(true);
     status("Camera ready. Center the pointer before browsing.");
-    requestAnimationFrame(frame);
+    scheduleFrame();
     loadHand();
   } catch (e) {
     if (ticket !== session) return;
@@ -307,11 +339,21 @@ async function startCamera(afterSetup) {
     }
   }
 }
-function frame(now) {
+function scheduleFrame() {
+  const ticket = session;
+  const run = (now, metadata) => {
+    if (session === ticket)
+      frame(now, metadata?.mediaTime ?? video.currentTime);
+  };
+  if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(run);
+  else requestAnimationFrame(run);
+}
+function frame(now, mediaTime) {
   if (!running) return;
-  if (now - lastFrame > 65 && video.currentTime !== lastVideo) {
+  if (mediaTime !== lastVideo) {
+    const elapsed = lastFrame ? now - lastFrame : 33;
     lastFrame = now;
-    lastVideo = video.currentTime;
+    lastVideo = mediaTime;
     try {
       const result = face.detectForVideo(video, now),
         p = result.faceLandmarks[0];
@@ -326,8 +368,14 @@ function frame(now) {
       );
       if (p) {
         signal = faceSignal(p);
-        center ??= { ...signal };
-        if ($("eyes").checked) {
+        if (!closed) {
+          center ??= { ...signal };
+          if (samples) {
+            samples.push(signal);
+            if (samples.length > 10) samples.shift();
+          }
+        }
+        if (center && $("eyes").checked) {
           const target = pointer(
             signal,
             center,
@@ -335,10 +383,12 @@ function frame(now) {
             Number($("eye").value),
           );
           if (!closed && blink.closedAt === null)
-            position = {
-              x: position.x + (target.x - position.x) * 0.28,
-              y: position.y + (target.y - position.y) * 0.28,
-            };
+            position = smoothPointer(
+              position,
+              target,
+              elapsed,
+              Number($("steady").value),
+            );
           visible = true;
         }
       } else {
@@ -396,7 +446,7 @@ function frame(now) {
       return;
     }
   }
-  requestAnimationFrame(frame);
+  scheduleFrame();
 }
 $("voice").onclick = () => {
   if (voiceOn) {

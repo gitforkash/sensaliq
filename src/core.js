@@ -117,12 +117,36 @@ export function faceSignal(p) {
   };
 }
 export function pointer(signal, center, head, eye) {
+  // Eyelid geometry can change abruptly just before a blink.
+  const trim = (delta) => clamp(delta * eye, -0.045, 0.045);
   return {
     x: clamp(
-      0.5 - (signal.hx - center.hx) * head - (signal.ex - center.ex) * eye,
+      0.5 - (signal.hx - center.hx) * head - trim(signal.ex - center.ex),
     ),
     y: clamp(
-      0.5 + (signal.hy - center.hy) * head + (signal.ey - center.ey) * eye,
+      0.5 + (signal.hy - center.hy) * head + trim(signal.ey - center.ey),
     ),
   };
+}
+
+// Exponential smoothing in milliseconds keeps the response similar at
+// different camera rates. Shorten the time constant during deliberate travel.
+export function smoothPointer(current, target, elapsed, steadiness) {
+  const dx = target.x - current.x,
+    dy = target.y - current.y;
+  const gap = Math.hypot(dx, dy);
+  const travel = clamp((gap - 0.009) / 0.07);
+  const tau = 24 + steadiness * (1 - travel) ** 2;
+  const alpha = -Math.expm1(-clamp(elapsed, 1, 100) / tau);
+  return { x: current.x + alpha * dx, y: current.y + alpha * dy };
+}
+
+export function neutralPose(samples) {
+  const median = (key) =>
+    samples.map((s) => s[key]).sort((a, b) => a - b)[
+      Math.floor(samples.length / 2)
+    ];
+  return Object.fromEntries(
+    ["hx", "hy", "ex", "ey"].map((key) => [key, median(key)]),
+  );
 }
